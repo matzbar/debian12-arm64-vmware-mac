@@ -11,9 +11,11 @@ Este roteiro é a versão para VMware do
 escrito a partir de uma instalação real, passo a passo, e os prints mostram
 cada tela.
 
-> **Nomes usados como exemplo:** VM `Cliente-interno-ARM64`, hostname
-> `debian-vm` e usuário `usuario`. Substitua pelos seus. Nos prints, a
-> instalação usou o hostname `Cliente-interno` e o usuário `analista`.
+> **Nomes usados:** VM `Cliente-interno-ARM64`, hostname **`debian`** e
+> usuário `usuario` (troque o usuário pelo seu). Use `debian` como hostname
+> já na instalação. Nos prints, a instalação usou o hostname
+> `Cliente-interno` e o usuário `analista`; o hostname foi trocado depois
+> para `debian` (seção 7.7).
 
 > **Legenda de validação:**
 > ✅ testado na instalação real · ⏳ ainda não testado
@@ -226,17 +228,19 @@ aperte **Enter**. ✅ Abriu normalmente, sem tela preta.
 O instalador configurou a rede sozinho por DHCP, sem nenhum erro. Ele só
 pergunta o nome da máquina e o domínio.
 
-| Campo           | Valor       |
-| --------------- | ----------- |
-| Nome da máquina | `debian-vm` |
-| Nome de domínio | (em branco) |
+| Campo           | Valor        |
+| --------------- | ------------ |
+| Nome da máquina | **`debian`** |
+| Nome de domínio | (em branco)  |
 
 ![Nome da máquina](imagens/vmware/15-nome-maquina.webp)
 
 ![Nome de domínio](imagens/vmware/16-dominio.webp)
 
-> O costume no Linux é usar só letras minúsculas no nome da máquina. Letras
-> maiúsculas (como `Cliente-interno`, nos prints) também funcionam.
+> **Use `debian` como nome da máquina.** O print acima mostra
+> `Cliente-interno`, nome usado no primeiro teste e trocado depois para
+> `debian` (seção 7.7). Já digitando `debian` aqui, essa troca não é
+> necessária. Use sempre letras minúsculas no nome da máquina.
 
 ### 5.3. Usuários e senhas ✅
 
@@ -398,13 +402,15 @@ cat /etc/debian_version
 uname -r -m
 ```
 
-O resultado esperado é `12.x` e algo como `6.1.0-xx-arm64 aarch64`.
+O resultado esperado é `12.x` e algo como `6.1.0-xx-arm64 aarch64`. ✅
+Na instalação real o kernel foi o `6.1.0-58-arm64` (o `hostnamectl` também
+mostra essas informações; veja o print da seção 7.7).
 
 ---
 
-## 7. Pós-instalação ⏳
+## 7. Pós-instalação (em validação)
 
-### 7.1. Conferir a rede, o DNS e os repositórios
+### 7.1. Conferir a rede, o DNS e os repositórios ✅
 
 ```bash
 ip -4 addr
@@ -426,7 +432,9 @@ sudo apt update
 ```
 
 O resultado deve ser `Atingido`/`Obter` nas três fontes, **sem** `Falha
-temporária resolvendo`.
+temporária resolvendo`. ✅ Funcionou na primeira tentativa, terminando com
+`All packages are up to date.`. O `sudo` também funcionou para o usuário,
+porque a senha de root ficou em branco na instalação.
 
 O arquivo `/etc/apt/sources.list` deve conter:
 
@@ -439,6 +447,9 @@ deb http://security.debian.org/debian-security bookworm-security main non-free-f
 Se ainda houver uma linha `deb cdrom:...`, comente-a com `#`.
 
 ### 7.2. Instalar o `sudo` (só se você definiu senha de root)
+
+> Não foi necessário na instalação real: com a senha de root em branco, o
+> usuário já veio com `sudo`. ✅
 
 Como root:
 
@@ -497,6 +508,54 @@ Dentro da VM, descubra o IP com `ip -4 addr`. No Terminal do Mac:
 ```bash
 ssh usuario@IP_DA_VM
 ```
+
+### 7.7. Trocar o hostname depois da instalação ✅
+
+Só é necessário se, na seção 5.2, você usou um nome diferente de `debian`
+(nos prints, `Cliente-interno`). Dá para trocar com a VM ligada.
+
+Troque o nome:
+
+```bash
+sudo hostnamectl set-hostname debian
+```
+
+Ajuste o `/etc/hosts` (troque `Cliente-interno` pelo nome antigo). Sem isso,
+o `sudo` passa a mostrar o aviso `unable to resolve host debian`:
+
+```bash
+sudo sed -i 's/\bCliente-interno\b/debian/g' /etc/hosts
+```
+
+Confira:
+
+```bash
+hostnamectl
+```
+
+```bash
+cat /etc/hosts
+```
+
+O `hostnamectl` deve mostrar `Static hostname: debian`, e o `/etc/hosts`
+deve ter a linha:
+
+```text
+127.0.1.1	debian
+```
+
+![Hostname trocado para debian](imagens/vmware/34-hostname-debian.webp)
+
+O prompt do terminal continua mostrando o nome antigo até você abrir um novo
+terminal ou reiniciar:
+
+```bash
+sudo reboot
+```
+
+> O nome da VM no Fusion (`Cliente-interno-ARM64`) é outra coisa e não muda
+> com isso. Para trocá-lo, desligue a VM e, na **Virtual Machine Library**,
+> clique com o botão direito → **Rename**.
 
 ---
 
@@ -660,7 +719,8 @@ sudo reboot
 | Host                    | MacBook Air M4, conectado por Wi-Fi                 |
 | Hypervisor              | VMware Fusion Professional 26H1u1 (25689522)        |
 | Máquina virtual         | `Cliente-interno-ARM64`                             |
-| Sistema                 | Debian 12 (Bookworm) ARM64                          |
+| Hostname                | `debian`                                            |
+| Sistema                 | Debian 12 (Bookworm) ARM64, kernel 6.1.0-58-arm64   |
 | ISO                     | `debian-12.10.0-arm64-netinst.iso`                  |
 | RAM / CPUs              | 4096 MB recomendado / 2                             |
 | Firmware                | UEFI                                                |
@@ -670,7 +730,7 @@ sudo reboot
 | Espelho                 | `deb.debian.org`                                    |
 | Ambiente gráfico        | GNOME                                               |
 | Integração com o Fusion | `open-vm-tools` e `open-vm-tools-desktop`           |
-| Situação                | **Instalado**; GNOME com login OK, pós-instalação a validar |
+| Situação                | **Instalado**; GNOME, `sudo` e `apt` OK            |
 
 ---
 
@@ -679,7 +739,7 @@ sudo reboot
 - [x] VM criada no Fusion com a ISO arm64.
 - [x] Instalador gráfico abriu sem tela preta.
 - [x] Instalador acessou `deb.debian.org` sem erro de DNS.
-- [ ] `sudo` funcionando para o usuário.
+- [x] `sudo` funcionando para o usuário.
 - [x] GNOME instalado e tela de login funcionando.
 - [x] VM inicializando no sistema instalado (boot UEFI correto).
 - [ ] `open-vm-tools` instalado (área de transferência e ajuste de tela).

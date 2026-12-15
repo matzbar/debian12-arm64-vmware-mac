@@ -510,13 +510,41 @@ sudo reboot
 sudo apt update && sudo apt full-upgrade -y
 ```
 
-### 7.6. Acessar a VM por SSH a partir do Mac
+### 7.6. Acessar a VM por SSH a partir do Mac ✅
 
-Dentro da VM, descubra o IP com `ip -4 addr`. No Terminal do Mac:
+O servidor SSH já vem instalado e ativo (ele foi marcado na seleção de
+software, seção 5.10).
 
-```bash
-ssh usuario@IP_DA_VM
-```
+1. **Dentro da VM**, descubra o IP:
+
+   ```bash
+   ip -4 -br addr
+   ```
+
+   Use o endereço da interface `enp2s0`, sem o `/24` (na instalação real,
+   `172.16.150.128`).
+
+2. **No Terminal do macOS** (fora da janela do Fusion: `⌘ + Espaço` →
+   "Terminal"), conecte trocando `IP_DA_VM` pelo IP do passo anterior:
+
+   ```bash
+   ssh usuario@IP_DA_VM
+   ```
+
+3. Na primeira conexão, responda `yes` à pergunta *"Are you sure you want to
+   continue connecting"* e digite a senha do usuário. Nada aparece enquanto
+   você digita a senha; isso é normal.
+
+O prompt muda para `usuario@debian:~$`. Para sair, digite `exit`.
+
+![SSH a partir do Terminal do Mac](imagens/vmware/36-ssh-do-mac.webp)
+
+> `IP_DA_VM` é só um marcador: digitado literalmente, o `ssh` responde
+> `Could not resolve hostname ip_da_vm`. Rodar o comando dentro da própria VM
+> também funciona, mas só testa a VM conectando nela mesma.
+>
+> O IP vem do DHCP do NAT do Fusion e costuma se manter, mas pode mudar. Se a
+> conexão falhar um dia, confira o IP de novo com `ip -4 -br addr`.
 
 ### 7.7. Trocar o hostname depois da instalação ✅
 
@@ -756,7 +784,7 @@ sudo reboot
 - [x] DNS do NAT do Fusion (`.2`) e `apt update` sem erros.
 - [ ] Ajuste de tela ao redimensionar a janela do Fusion.
 - [ ] Copiar e colar entre o Mac e a VM.
-- [ ] Acesso por SSH a partir do Mac.
+- [x] Acesso por SSH a partir do Mac.
 
 Para conferir tudo de uma vez, cole no Terminal da VM:
 

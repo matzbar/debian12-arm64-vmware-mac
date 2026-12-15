@@ -1,0 +1,692 @@
+# Instalação do Debian 12 ARM64 no VMware Fusion (Mac com Apple Silicon M4)
+
+## 1. Objetivo
+
+Criar uma máquina virtual chamada **Cliente-interno-ARM64**, com Debian 12
+(Bookworm) ARM64 e ambiente gráfico GNOME, no VMware Fusion de um MacBook
+Air M4.
+
+Este roteiro é a versão para VMware do
+[roteiro do VirtualBox](instalacao_debian12_arm64_virtualbox.md). Ele foi
+escrito a partir de uma instalação real, passo a passo, e os prints mostram
+cada tela.
+
+> **Nomes usados como exemplo:** VM `Cliente-interno-ARM64`, hostname
+> `debian-vm` e usuário `usuario`. Substitua pelos seus. Nos prints, a
+> instalação usou o hostname `Cliente-interno` e o usuário `analista`.
+
+> **Legenda de validação:**
+> ✅ testado na instalação real · ⏳ ainda não testado
+
+> **Diferença principal em relação ao VirtualBox:** o NAT do VMware
+> (**Share with my Mac**) tem um servidor DNS próprio no gateway da rede
+> virtual. Ele encaminha as consultas para o resolvedor do Mac. Por isso o
+> problema do DNS `244.x.x.x`, que travou a instalação no VirtualBox, não
+> aconteceu aqui: o instalador acessou `deb.debian.org` sem nenhum erro e sem
+> nenhum ajuste. ✅
+
+---
+
+## 2. Pré-requisitos
+
+- Mac com Apple Silicon (M1–M4).
+- VMware Fusion (gratuito). Nesta instalação: **VMware Fusion Professional
+  26H1u1 (25689522)**. ✅
+- Conexão do Mac à internet (neste caso, por Wi-Fi).
+- ISO **netinst ARM64** do Debian 12:
+
+```text
+~/VirtualMachines/debian-12.10.0-arm64-netinst.iso
+```
+
+Ela está na área de arquivo do Debian:
+<https://cdimage.debian.org/cdimage/archive/12.10.0/arm64/iso-cd/>
+
+> **Atenção à arquitetura:** use a ISO `arm64`. A ISO `amd64` não funciona
+> no VMware Fusion de Macs com Apple Silicon.
+
+> **Observação:** hoje o Debian 12 é `oldstable`, e a versão estável atual é
+> o Debian 13 (trixie). O Debian 12 continua recebendo suporte. Se a VM não
+> precisa ser especificamente Debian 12, considere instalar o 13 com a ISO
+> `debian-13.x.y-arm64-netinst.iso`. Os passos são praticamente os mesmos.
+
+> **Idioma do Fusion:** a interface do VMware Fusion não tem tradução para
+> português. Os nomes de menus e botões aparecem aqui em inglês, como na tela.
+
+### 2.1. Conferir a integridade da ISO (opcional)
+
+Baixe também o arquivo `SHA256SUMS` da mesma pasta da ISO e compare:
+
+```bash
+shasum -a 256 ~/VirtualMachines/debian-12.10.0-arm64-netinst.iso
+```
+
+O valor deve ser igual ao da linha `debian-12.10.0-arm64-netinst.iso` no
+`SHA256SUMS`.
+
+### 2.2. Instalar o VMware Fusion
+
+1. Baixe o `.dmg` pelo portal da Broadcom (<https://support.broadcom.com>),
+   em **My Downloads → VMware Fusion**. É preciso ter uma conta gratuita.
+2. Abra o `.dmg` e arraste o **VMware Fusion** para **Aplicativos**.
+3. Abra o Fusion e conceda as permissões que o macOS pedir em **Ajustes do
+   Sistema → Privacidade e Segurança** (por exemplo, **Acessibilidade**).
+4. Se for pedida uma licença, escolha o uso gratuito (**Personal Use**).
+
+### 2.3. Disponibilizar o `vmrun` no Terminal (opcional)
+
+O `vmrun` é a ferramenta de linha de comando do Fusion, o equivalente ao
+`VBoxManage`. Ele não é obrigatório neste roteiro, mas ajuda no diagnóstico.
+
+```bash
+"/Applications/VMware Fusion.app/Contents/Library/vmrun" list
+```
+
+Para usar só `vmrun`, adicione um alias ao `~/.zshrc`:
+
+```bash
+echo 'alias vmrun="/Applications/VMware Fusion.app/Contents/Library/vmrun"' >> ~/.zshrc
+```
+
+---
+
+## 3. Criar a máquina virtual
+
+1. No Fusion, clique em **File → New** (ou no botão **+** da janela
+   **Virtual Machine Library**). ✅
+2. Em **Select the Installation Method**, escolha **Install from disc or
+   image** e clique em **Continue**. ✅
+
+   ![Select the Installation Method](imagens/vmware/01-fusion-metodo-instalacao.png)
+
+3. Clique em **Use another disc or disc image...** (ou arraste a ISO para a
+   janela) e selecione `~/VirtualMachines/debian-12.10.0-arm64-netinst.iso`. ✅
+
+   ![Escolher a ISO](imagens/vmware/02-fusion-escolher-iso.png)
+
+   O Fusion reconhece o sistema sozinho e mostra **Debian 12.x 64-bit Arm**
+   abaixo do nome da ISO. Não há tela separada para escolher o sistema.
+   Clique em **Continue**.
+
+   ![ISO reconhecida como Debian 12.x 64-bit Arm](imagens/vmware/03-fusion-iso-reconhecida.png)
+
+4. A tela **Finish** mostra o resumo padrão: **Debian 12.x 64-bit Arm**,
+   disco de 20 GB, 2 GB de memória, **Share with my Mac (NAT)** e 2 CPUs.
+   Clique em **Customize Settings**, não em **Finish**. ✅
+
+   ![Resumo da VM na tela Finish](imagens/vmware/04-fusion-resumo-finish.png)
+
+5. Salve a VM com o nome `Cliente-interno-ARM64` na pasta
+   `~/VirtualMachines`. O Fusion cria o pacote
+   `~/VirtualMachines/Cliente-interno-ARM64.vmwarevm`. ✅
+6. Abre a janela **Settings** da VM. Ajuste nela os itens das seções 3.1,
+   3.2 e 4. **Ainda não inicie a VM.** ✅
+
+   ![Janela Settings da VM](imagens/vmware/05-fusion-settings.png)
+
+> No Apple Silicon, o Fusion sempre usa firmware **UEFI**. Não há opção de
+> BIOS para ajustar. O disco é **NVMe** e o CD/DVD é **SATA**.
+
+### 3.1. Hardware virtual
+
+Em **Settings → Processors & Memory**:
+
+| Recurso    | Padrão do Fusion | Recomendado com GNOME |
+| ---------- | ---------------- | --------------------- |
+| Processors | 2 processor cores | 2 a 4 núcleos        |
+| Memory     | 2048 MB          | **4096 MB**           |
+
+![Processors & Memory](imagens/vmware/06-fusion-processadores-memoria.png)
+
+> O Fusion mostra quanto sobra de memória para o Mac. Num Mac de 16 GB, com
+> 4096 MB na VM, sobram cerca de 12 GB para o macOS.
+
+### 3.2. Disco virtual
+
+Em **Settings → Hard Disk (NVMe)**:
+
+| Campo                   | Valor                                            |
+| ----------------------- | ------------------------------------------------ |
+| Disk size               | 20 GB (padrão); **25–30 GB** recomendado com GNOME |
+| Pre-allocate disk space | Desmarcado (em **Advanced options**)             |
+
+Depois de mudar o tamanho, clique em **Apply**. O botão só fica ativo
+quando o valor muda.
+
+![Hard Disk (NVMe)](imagens/vmware/07-fusion-disco-nvme.png)
+
+> Nesta instalação o disco ficou com os 20 GB padrão. Funciona com GNOME,
+> mas fica apertado se você for instalar muita coisa. Aumentar agora é bem
+> mais fácil do que depois da instalação. O arquivo `.vmdk` só ocupa no Mac
+> o espaço realmente usado.
+
+---
+
+## 4. Conferir a rede e o CD/DVD antes de instalar
+
+Em **Settings → Network Adapter**: ✅
+
+| Campo                   | Valor                       |
+| ----------------------- | --------------------------- |
+| Connect Network Adapter | Marcado                     |
+| Internet Sharing        | **Share with my Mac** (NAT) |
+
+![Network Adapter em Share with my Mac](imagens/vmware/08-fusion-rede-nat.png)
+
+> **Se o DNS falhar** (por exemplo, por causa de VPN ou software de
+> segurança no Mac), as alternativas estão na seção 9: definir um DNS
+> público dentro da VM ou trocar para **Bridged Networking → Wi-Fi**.
+
+Em **Settings → CD/DVD (SATA)**, confirme que **Connect CD/DVD Drive** está
+marcado e apontando para `debian-12.10.0-arm64-netinst.iso`. ✅
+
+![CD/DVD (SATA) com a ISO conectada](imagens/vmware/09-fusion-cd-dvd.png)
+
+Volte em **Show All**, feche a janela **Settings** e clique no **▶** grande
+no meio da tela da VM para ligá-la.
+
+![VM pronta para ligar](imagens/vmware/10-fusion-vm-desligada.png)
+
+---
+
+## 5. Instalação do Debian
+
+A VM dá boot pela ISO e mostra o menu do instalador (GNU GRUB). Clique
+dentro da janela da VM, aperte **↓** para selecionar **Graphical install** e
+aperte **Enter**. ✅ Abriu normalmente, sem tela preta.
+
+![Menu GRUB do instalador](imagens/vmware/11-grub-instalador.webp)
+
+> Se a tela ficar preta depois de escolher **Graphical install**, reinicie a
+> VM (**Virtual Machine → Restart**) e escolha **Install** (modo texto). As
+> perguntas são as mesmas.
+
+> Para devolver o mouse e o teclado ao Mac, pressione **⌃ Control + ⌘
+> Command**.
+
+### 5.1. Idioma, localidade e teclado ✅
+
+| Tela                   | Escolha                                      |
+| ---------------------- | -------------------------------------------- |
+| Select a language      | **Portuguese (Brazil) - Português do Brasil** |
+| Selecionar sua localidade | **Brasil**                                |
+| Configure o teclado    | O layout do teclado do seu Mac (por exemplo **Português Brasileiro** ou **Inglês Americano**) |
+
+![Idioma](imagens/vmware/12-idioma.webp)
+
+![Localidade](imagens/vmware/13-localidade.webp)
+
+![Teclado](imagens/vmware/14-teclado.webp)
+
+> O layout do teclado pode ser trocado depois com
+> `sudo dpkg-reconfigure keyboard-configuration`.
+
+### 5.2. Rede ✅
+
+O instalador configurou a rede sozinho por DHCP, sem nenhum erro. Ele só
+pergunta o nome da máquina e o domínio.
+
+| Campo           | Valor       |
+| --------------- | ----------- |
+| Nome da máquina | `debian-vm` |
+| Nome de domínio | (em branco) |
+
+![Nome da máquina](imagens/vmware/15-nome-maquina.webp)
+
+![Nome de domínio](imagens/vmware/16-dominio.webp)
+
+> O costume no Linux é usar só letras minúsculas no nome da máquina. Letras
+> maiúsculas (como `Cliente-interno`, nos prints) também funcionam.
+
+### 5.3. Usuários e senhas ✅
+
+| Campo                   | Valor                       |
+| ----------------------- | --------------------------- |
+| Senha de root           | **em branco** (recomendado) |
+| Nome completo           | `Usuario`                   |
+| Nome de usuário         | `usuario`                   |
+| Senha do usuário        | uma senha forte, digitada duas vezes |
+
+![Senha do root em branco](imagens/vmware/17-senha-root.webp)
+
+![Nome completo do usuário](imagens/vmware/18-nome-completo.webp)
+
+![Nome de usuário](imagens/vmware/19-nome-usuario.webp)
+
+![Senha do usuário](imagens/vmware/20-senha-usuario.webp)
+
+> **Importante:** com a senha de root em branco, a conta root fica
+> desabilitada, o instalador instala o `sudo` e coloca o primeiro usuário no
+> grupo `sudo`. Se você definir uma senha de root, o `sudo` não é instalado
+> (foi o que aconteceu na instalação do VirtualBox). Nesse caso, siga a
+> seção 7.2.
+
+### 5.4. Fuso horário ✅
+
+Em **Configurar o relógio**, selecione o seu estado (neste caso,
+**São Paulo**).
+
+![Fuso horário](imagens/vmware/21-fuso-horario.webp)
+
+### 5.5. Particionamento ✅
+
+1. Método: **Assistido – usar o disco inteiro**.
+
+   ![Método de particionamento](imagens/vmware/22-particionamento-metodo.webp)
+
+2. Disco: **`/dev/nvme0n1` – VMware Virtual NVMe Disk**. No Fusion ARM o
+   disco é NVMe, e não `sda` como no VirtualBox. O instalador mostra 21.5 GB
+   para um disco de 20 GB do Fusion (GB decimais).
+
+   ![Disco a particionar](imagens/vmware/23-particionamento-disco.webp)
+
+3. Esquema: **Todos os arquivos em uma partição (para iniciantes)**.
+
+   ![Esquema de particionamento](imagens/vmware/24-particionamento-esquema.webp)
+
+4. O instalador propôs:
+
+   | Partição | Tamanho  | Uso                         |
+   | -------- | -------- | --------------------------- |
+   | `#1`     | 536.9 MB | ESP (partição de sistema EFI) |
+   | `#2`     | 19.9 GB  | `/` em ext4                 |
+   | `#3`     | 1.0 GB   | swap                        |
+
+   Escolha **Finalizar o particionamento e escrever as mudanças no disco**.
+
+   ![Resumo das partições](imagens/vmware/25-particionamento-resumo.webp)
+
+5. Em **Escrever as mudanças nos discos?**, marque **Sim** e clique em
+   **Continuar**.
+
+   ![Confirmar a gravação no disco](imagens/vmware/26-particionamento-confirmar.webp)
+
+> Essa confirmação apaga o disco selecionado. Aqui ele é o disco virtual
+> recém-criado.
+
+Depois disso o instalador instala o sistema base, o que leva alguns minutos.
+
+### 5.6. Mídia adicional ✅
+
+O instalador identifica a mídia
+(`Debian GNU/Linux 12.10.0 "Bookworm" - Official arm64 NETINST`) e pergunta
+**"Ler mídia de instalação adicional?"** → **Não**.
+
+![Mídia adicional](imagens/vmware/27-midia-adicional.webp)
+
+### 5.7. Espelho do repositório ✅
+
+| Campo   | Valor                                                          |
+| ------- | -------------------------------------------------------------- |
+| País    | Brasil                                                         |
+| Espelho | `deb.debian.org` (já vem selecionado; outras opções: `ftp.br.debian.org`, `debian.c3sl.ufpr.br`, `mirror.uepg.br`) |
+| Proxy   | Em branco, a menos que a sua rede exija proxy                  |
+
+![Espelho do repositório](imagens/vmware/28-espelho.webp)
+
+![Proxy em branco](imagens/vmware/29-proxy.webp)
+
+> Foi nesta etapa que a instalação no VirtualBox travou, por causa do DNS.
+> Se aparecer **"Problemas no repositório do espelho de rede"**, siga a
+> seção 9.1 sem sair do instalador.
+
+### 5.8. Configurando o apt ✅
+
+A tela **"Configurando o apt"** passou rapidamente, sem erro de espelho. O
+DNS do NAT do Fusion funcionou sem nenhum ajuste. Se ela ficar mais de 15
+minutos parada no mesmo ponto, veja a seção 9.1.
+
+### 5.9. Popularity-contest ✅
+
+"Participar do concurso de utilização de pacotes?" → **Não** (já vem
+marcado).
+
+![Popularity-contest](imagens/vmware/30-popularity-contest.webp)
+
+### 5.10. Seleção de software ✅
+
+Marque:
+
+- [x] ambiente de área de trabalho no Debian
+- [x] GNOME
+- [x] servidor SSH (para acessar a VM pelo Terminal do Mac)
+- [x] utilitários de sistema padrão
+
+Deixe os demais (Xfce, KDE Plasma, servidor web etc.) desmarcados.
+
+![Seleção de software](imagens/vmware/31-selecao-software.webp)
+
+A instalação do GNOME baixa de 1 a 2 GB e pode levar de 10 a 30 minutos. A
+barra às vezes parece parada em alguns pacotes, mas é normal.
+
+### 5.11. Carregador de inicialização (EFI) ✅
+
+Na instalação real esta pergunta **não apareceu**: o instalador configurou o
+boot UEFI sozinho. Se aparecer **"Forçar instalação extra para o caminho removível EFI?"** →
+**Sim**.
+
+> A cópia no caminho removível (`\EFI\BOOT\BOOTAA64.EFI`) garante o boot
+> mesmo que a entrada de boot não fique guardada na NVRAM da VM. No VirtualBox
+> isso foi necessário. No Fusion é só uma precaução.
+
+### 5.12. Fim da instalação ✅
+
+Em **"Instalação completada"**, clique em **Continuar**. A VM reinicia. Se
+ela voltar ao menu do instalador, desligue-a e desconecte a ISO em
+**Settings → CD/DVD (SATA)** (desmarque **Connect CD/DVD Drive**).
+
+Na instalação real a VM reiniciou direto no sistema instalado, sem voltar
+ao instalador.
+
+![Instalação completada](imagens/vmware/32-instalacao-completa.webp)
+
+---
+
+## 6. Primeira inicialização ✅
+
+A tela de login do GNOME deve aparecer. Entre com o usuário `usuario`. ✅
+
+![Tela de login do GNOME](imagens/vmware/33-login-gnome.webp)
+
+Para conferir a versão e o kernel, abra o **Terminal** do GNOME:
+
+```bash
+cat /etc/debian_version
+```
+
+```bash
+uname -r -m
+```
+
+O resultado esperado é `12.x` e algo como `6.1.0-xx-arm64 aarch64`.
+
+---
+
+## 7. Pós-instalação ⏳
+
+### 7.1. Conferir a rede, o DNS e os repositórios
+
+```bash
+ip -4 addr
+```
+
+```bash
+cat /etc/resolv.conf
+```
+
+| Resultado                        | Significado                    |
+| -------------------------------- | ------------------------------ |
+| `nameserver` terminado em `.2`   | OK. É o DNS do NAT do Fusion.  |
+| `nameserver 244.x.x.x` ou nenhum | Problema. Veja a seção 9.2.    |
+
+Atualize a lista de pacotes:
+
+```bash
+sudo apt update
+```
+
+O resultado deve ser `Atingido`/`Obter` nas três fontes, **sem** `Falha
+temporária resolvendo`.
+
+O arquivo `/etc/apt/sources.list` deve conter:
+
+```text
+deb http://deb.debian.org/debian bookworm main non-free-firmware
+deb http://deb.debian.org/debian bookworm-updates main non-free-firmware
+deb http://security.debian.org/debian-security bookworm-security main non-free-firmware
+```
+
+Se ainda houver uma linha `deb cdrom:...`, comente-a com `#`.
+
+### 7.2. Instalar o `sudo` (só se você definiu senha de root)
+
+Como root:
+
+```bash
+su -
+```
+
+```bash
+apt install -y sudo
+```
+
+```bash
+usermod -aG sudo usuario
+```
+
+A permissão vale a partir do próximo login do `usuario`.
+
+### 7.3. Instalar o GNOME (só se ele não foi instalado)
+
+```bash
+sudo apt install -y task-gnome-desktop
+```
+
+```bash
+sudo reboot
+```
+
+### 7.4. Instalar o open-vm-tools
+
+É o equivalente às Guest Additions do VirtualBox: melhora a integração com o
+Fusion (área de transferência, ajuste de tela, pastas compartilhadas e
+desligamento correto pelo Fusion).
+
+```bash
+sudo apt install -y open-vm-tools open-vm-tools-desktop
+```
+
+```bash
+sudo reboot
+```
+
+> **Resolução de tela:** o kernel do Debian 12 (6.1) pode não ter suporte
+> completo ao vídeo virtual do Fusion em ARM. Se a resolução ficar fixa e não
+> acompanhar o tamanho da janela, veja a seção 9.4.
+
+### 7.5. Atualizar o sistema
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+```
+
+### 7.6. Acessar a VM por SSH a partir do Mac
+
+Dentro da VM, descubra o IP com `ip -4 addr`. No Terminal do Mac:
+
+```bash
+ssh usuario@IP_DA_VM
+```
+
+---
+
+## 8. Acessar um shell durante a instalação
+
+Use isto só se precisar diagnosticar algum problema durante a instalação.
+
+### 8.1. Método recomendado: "Executar um shell" pelo menu do instalador
+
+Esse método não usa atalhos de teclado e não depende do Fusion:
+
+1. Na tela de erro, clique em **Voltar** até chegar ao **menu principal** do
+   instalador (a lista de etapas).
+2. Escolha **Executar um shell** e confirme com **Continuar**.
+3. Rode os comandos de diagnóstico e correção (seção 9.1).
+4. Digite `exit` para voltar ao menu principal.
+5. No menu, escolha **Configurar o gerenciador de pacotes** (ou a etapa
+   seguinte) para continuar de onde parou.
+
+### 8.2. Alternativa: trocar de console pelo teclado ⏳
+
+No Fusion, a combinação **⌃ Control + ⌥ Option + fn + F2** deve enviar
+**Ctrl + Alt + F2** para a VM.
+
+| Ação                                | Combinação no Mac                     |
+| ----------------------------------- | ------------------------------------- |
+| Abrir o shell (console 2)           | **⌃ + ⌥ + fn + F2**, depois **Enter** |
+| Ver o log do instalador (console 4) | **⌃ + ⌥ + fn + F4**                   |
+| Voltar à tela gráfica do instalador | **⌃ + ⌥ + fn + F5**                   |
+
+> No VirtualBox, trocar de console pelo teclado físico deu conflito com o
+> VoiceOver e obrigou a reiniciar a VM. Se não tiver certeza, prefira o
+> método 8.1.
+
+---
+
+## 9. Diagnóstico e correção de rede/DNS
+
+> Nesta instalação nenhum destes passos foi necessário. Eles ficam aqui caso
+> a sua rede (VPN, proxy, software de segurança) cause problemas.
+
+### 9.1. Durante a instalação
+
+Abra um shell (seção 8) e rode:
+
+```bash
+ip addr
+```
+
+```bash
+ip route
+```
+
+```bash
+cat /etc/resolv.conf
+```
+
+```bash
+nslookup deb.debian.org
+```
+
+```bash
+wget -O- http://deb.debian.org/debian/dists/bookworm/Release | head -5
+```
+
+> No `wget`, a opção é **`-O` (letra O maiúscula)**, não `-0` (zero).
+
+Como interpretar:
+
+| Sintoma                                            | Causa provável         | Ação                                              |
+| -------------------------------------------------- | ---------------------- | ------------------------------------------------- |
+| Sem `inet` em `ip addr`                            | Placa de rede          | Conferir **Settings → Network Adapter** (seção 4) |
+| Tem IP, mas `Temporary failure in name resolution` | DNS                    | Corrigir o DNS (abaixo)                           |
+| DNS resolve, mas o `wget` não conecta              | Proxy/firewall da rede | Configurar proxy ou testar outra rede             |
+| O `wget` funciona                                  | Espelho escolhido      | Voltar e escolher `deb.debian.org`                |
+
+Correção do DNS dentro do instalador:
+
+```bash
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+```
+
+Teste de novo com o `wget`. Se funcionar, digite `exit`, volte ao menu e
+escolha o espelho novamente.
+
+> A mensagem `Cannot write to '-'` no fim do `wget ... | head -5` **não é
+> erro**. Ela aparece porque o `head` fecha a saída depois de 5 linhas.
+
+> **Não volte até a etapa "Configurar a rede"** no instalador: ela grava de
+> novo o DNS recebido por DHCP.
+
+### 9.2. No sistema instalado
+
+**Solução imediata (temporária):**
+
+```bash
+echo "nameserver 8.8.8.8" | sudo tee /etc/resolv.conf
+```
+
+> Essa alteração é perdida quando o DHCP renova a configuração ou quando a VM
+> reinicia.
+
+**Solução definitiva com o GNOME (NetworkManager):**
+
+```bash
+nmcli connection show
+```
+
+```bash
+sudo nmcli connection modify "NOME_DA_CONEXAO" ipv4.ignore-auto-dns yes ipv4.dns "8.8.8.8 1.1.1.1"
+```
+
+```bash
+sudo nmcli connection up "NOME_DA_CONEXAO"
+```
+
+**Alternativa no Fusion:** em **Settings → Network Adapter**, troque para
+**Bridged Networking → Wi-Fi**. A VM passa a pegar IP e DNS direto do
+roteador, como se fosse outro computador da rede.
+
+### 9.3. IPv6
+
+Se o DNS funcionar, mas os downloads ficarem parados, desative o IPv6
+temporariamente para testar:
+
+```bash
+echo 1 | sudo tee /proc/sys/net/ipv6/conf/all/disable_ipv6
+```
+
+### 9.4. Resolução de tela fixa
+
+Se, mesmo com o `open-vm-tools-desktop`, a tela não acompanhar o tamanho da
+janela:
+
+1. Ajuste manualmente em **Configurações → Telas** do GNOME.
+2. Ou instale um kernel mais novo do repositório `bookworm-backports`, que
+   traz drivers de vídeo mais recentes para ARM. ⏳
+
+```bash
+echo "deb http://deb.debian.org/debian bookworm-backports main non-free-firmware" | sudo tee /etc/apt/sources.list.d/backports.list
+```
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y -t bookworm-backports linux-image-arm64
+```
+
+```bash
+sudo reboot
+```
+
+---
+
+## 10. Resumo das configurações
+
+| Item                    | Configuração/resultado                              |
+| ----------------------- | --------------------------------------------------- |
+| Host                    | MacBook Air M4, conectado por Wi-Fi                 |
+| Hypervisor              | VMware Fusion Professional 26H1u1 (25689522)        |
+| Máquina virtual         | `Cliente-interno-ARM64`                             |
+| Sistema                 | Debian 12 (Bookworm) ARM64                          |
+| ISO                     | `debian-12.10.0-arm64-netinst.iso`                  |
+| RAM / CPUs              | 4096 MB recomendado / 2                             |
+| Firmware                | UEFI                                                |
+| Disco                   | NVMe, 20 GB, alocação dinâmica (`/dev/nvme0n1`)     |
+| Partições               | ESP 536.9 MB, `/` ext4 19.9 GB, swap 1.0 GB         |
+| Rede                    | NAT (**Share with my Mac**), DHCP e DNS sem ajuste  |
+| Espelho                 | `deb.debian.org`                                    |
+| Ambiente gráfico        | GNOME                                               |
+| Integração com o Fusion | `open-vm-tools` e `open-vm-tools-desktop`           |
+| Situação                | **Instalado**; GNOME com login OK, pós-instalação a validar |
+
+---
+
+## 11. Validação final
+
+- [x] VM criada no Fusion com a ISO arm64.
+- [x] Instalador gráfico abriu sem tela preta.
+- [x] Instalador acessou `deb.debian.org` sem erro de DNS.
+- [ ] `sudo` funcionando para o usuário.
+- [x] GNOME instalado e tela de login funcionando.
+- [x] VM inicializando no sistema instalado (boot UEFI correto).
+- [ ] `open-vm-tools` instalado (área de transferência e ajuste de tela).
+
+Próximos passos opcionais:
+
+- [ ] Pastas compartilhadas entre o Mac e a VM (**Settings → Sharing**;
+      dentro da VM, montar com `vmhgfs-fuse`).
+- [ ] Criar um **snapshot** da VM neste estado limpo (**Virtual Machine →
+      Snapshots → Take Snapshot**), para restaurar se algo der errado depois.

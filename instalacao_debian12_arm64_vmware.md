@@ -500,8 +500,20 @@ sudo apt install -y open-vm-tools open-vm-tools-desktop
 sudo reboot
 ```
 
-> **Resolução de tela:** o kernel do Debian 12 (6.1) pode não ter suporte
-> completo ao vídeo virtual do Fusion em ARM. Se a resolução ficar fixa e não
+Na instalação real funcionaram ✅:
+
+- **Ajuste de tela:** ao redimensionar a janela do Fusion, a área de trabalho
+  do GNOME acompanha o novo tamanho, tanto numa janela pequena quanto numa
+  grande.
+- **Copiar e colar do Mac para a VM:** copie no macOS com `⌘ + C` e cole no
+  Terminal do GNOME com `Ctrl + Shift + V` (no Terminal do GNOME, colar é
+  `Ctrl + Shift + V`; em outros aplicativos da VM, `Ctrl + V`).
+
+![Ajuste de tela: janela pequena](imagens/vmware/37-ajuste-tela-pequena.png)
+
+![Ajuste de tela: janela grande](imagens/vmware/38-ajuste-tela-grande.webp)
+
+> **Resolução de tela:** se em outra instalação a resolução ficar fixa e não
 > acompanhar o tamanho da janela, veja a seção 9.4.
 
 ### 7.5. Atualizar o sistema
@@ -782,8 +794,9 @@ sudo reboot
 - [x] `open-vm-tools` e `open-vm-tools-desktop` instalados e ativos.
 - [x] Servidor SSH ativo na VM.
 - [x] DNS do NAT do Fusion (`.2`) e `apt update` sem erros.
-- [ ] Ajuste de tela ao redimensionar a janela do Fusion.
-- [ ] Copiar e colar entre o Mac e a VM.
+- [x] Ajuste de tela ao redimensionar a janela do Fusion.
+- [x] Copiar e colar do Mac para a VM (`Ctrl + Shift + V` no Terminal).
+- [ ] Copiar e colar da VM para o Mac (não testado).
 - [x] Acesso por SSH a partir do Mac.
 
 Para conferir tudo de uma vez, cole no Terminal da VM:

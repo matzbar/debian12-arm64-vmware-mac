@@ -140,6 +140,10 @@ Em **Settings → Processors & Memory**:
 
 ![Processors & Memory](imagens/vmware/06-fusion-processadores-memoria.png)
 
+> Na instalação real a VM ficou com os 2048 MB padrão e funcionou, mas com
+> pouca folga: com o GNOME aberto, sobraram cerca de 890 MB livres (seção 11).
+> Para uso no dia a dia, aumente para 4096 MB com a VM desligada.
+>
 > O Fusion mostra quanto sobra de memória para o Mac. Num Mac de 16 GB, com
 > 4096 MB na VM, sobram cerca de 12 GB para o macOS.
 
@@ -422,7 +426,7 @@ cat /etc/resolv.conf
 
 | Resultado                        | Significado                    |
 | -------------------------------- | ------------------------------ |
-| `nameserver` terminado em `.2`   | OK. É o DNS do NAT do Fusion.  |
+| `nameserver` terminado em `.2`   | OK. É o DNS do NAT do Fusion. ✅ (`172.16.150.2`) |
 | `nameserver 244.x.x.x` ou nenhum | Problema. Veja a seção 9.2.    |
 
 Atualize a lista de pacotes:
@@ -477,7 +481,12 @@ sudo apt install -y task-gnome-desktop
 sudo reboot
 ```
 
-### 7.4. Instalar o open-vm-tools
+### 7.4. Instalar o open-vm-tools ✅
+
+> Na instalação real o instalador do Debian detectou o VMware e já instalou
+> o `open-vm-tools` e o `open-vm-tools-desktop` (versão 12.2.0). Confira com
+> `dpkg -l open-vm-tools open-vm-tools-desktop`; se aparecerem com `ii`, pule
+> esta seção.
 
 É o equivalente às Guest Additions do VirtualBox: melhora a integração com o
 Fusion (área de transferência, ajuste de tela, pastas compartilhadas e
@@ -722,15 +731,15 @@ sudo reboot
 | Hostname                | `debian`                                            |
 | Sistema                 | Debian 12 (Bookworm) ARM64, kernel 6.1.0-58-arm64   |
 | ISO                     | `debian-12.10.0-arm64-netinst.iso`                  |
-| RAM / CPUs              | 4096 MB recomendado / 2                             |
+| RAM / CPUs              | 2048 MB (testado; 4096 MB recomendado) / 2          |
 | Firmware                | UEFI                                                |
 | Disco                   | NVMe, 20 GB, alocação dinâmica (`/dev/nvme0n1`)     |
-| Partições               | ESP 536.9 MB, `/` ext4 19.9 GB, swap 1.0 GB         |
-| Rede                    | NAT (**Share with my Mac**), DHCP e DNS sem ajuste  |
+| Partições               | ESP 512M (vfat), `/` 18,5G (ext4), swap 976M        |
+| Rede                    | NAT, IP 172.16.150.128, DNS 172.16.150.2 (sem ajuste) |
 | Espelho                 | `deb.debian.org`                                    |
 | Ambiente gráfico        | GNOME                                               |
 | Integração com o Fusion | `open-vm-tools` e `open-vm-tools-desktop`           |
-| Situação                | **Instalado**; GNOME, `sudo` e `apt` OK            |
+| Situação                | **Validado** (seção 11)                             |
 
 ---
 
@@ -742,7 +751,41 @@ sudo reboot
 - [x] `sudo` funcionando para o usuário.
 - [x] GNOME instalado e tela de login funcionando.
 - [x] VM inicializando no sistema instalado (boot UEFI correto).
-- [ ] `open-vm-tools` instalado (área de transferência e ajuste de tela).
+- [x] `open-vm-tools` e `open-vm-tools-desktop` instalados e ativos.
+- [x] Servidor SSH ativo na VM.
+- [x] DNS do NAT do Fusion (`.2`) e `apt update` sem erros.
+- [ ] Ajuste de tela ao redimensionar a janela do Fusion.
+- [ ] Copiar e colar entre o Mac e a VM.
+- [ ] Acesso por SSH a partir do Mac.
+
+Para conferir tudo de uma vez, cole no Terminal da VM:
+
+```bash
+echo "== Sistema =="; hostnamectl | grep -E "Static|Operating|Kernel|Arch"
+echo "== Disco =="; lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT /dev/nvme0n1
+echo "== Memória =="; free -h | head -2
+echo "== Rede/DNS =="; ip -4 -br addr; grep nameserver /etc/resolv.conf
+echo "== open-vm-tools =="; dpkg -l open-vm-tools open-vm-tools-desktop 2>&1 | grep -E "^ii|não|no packages"; systemctl is-active open-vm-tools
+echo "== SSH =="; systemctl is-active ssh
+echo "== Boot UEFI =="; [ -d /sys/firmware/efi ] && echo "UEFI OK"
+echo "== Atualizações =="; sudo apt update 2>&1 | tail -1
+```
+
+Resultado na instalação real ✅:
+
+![Validação final](imagens/vmware/35-validacao-final.webp)
+
+| Verificação     | Resultado                                              |
+| --------------- | ------------------------------------------------------ |
+| Hostname        | `debian`                                               |
+| Sistema         | Debian GNU/Linux 12 (bookworm), kernel 6.1.0-58-arm64  |
+| Disco           | `nvme0n1` 20G: ESP 512M, `/` 18,5G, swap 976M          |
+| Memória         | 1,9 GiB total, ~890 MiB disponível com GNOME aberto    |
+| Rede            | `enp2s0` 172.16.150.128/24, DNS 172.16.150.2           |
+| open-vm-tools   | 12.2.0 instalado, serviço `active`                     |
+| SSH             | `active`                                               |
+| Boot            | UEFI OK                                                |
+| Atualizações    | `All packages are up to date.`                         |
 
 Próximos passos opcionais:
 

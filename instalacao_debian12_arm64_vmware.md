@@ -505,9 +505,11 @@ Na instalação real funcionaram ✅:
 - **Ajuste de tela:** ao redimensionar a janela do Fusion, a área de trabalho
   do GNOME acompanha o novo tamanho, tanto numa janela pequena quanto numa
   grande.
-- **Copiar e colar do Mac para a VM:** copie no macOS com `⌘ + C` e cole no
-  Terminal do GNOME com `Ctrl + Shift + V` (nos outros aplicativos da VM,
-  `Ctrl + V`).
+- **Copiar e colar nos dois sentidos:**
+  - Do Mac para a VM: copie no macOS com `⌘ + C` e cole no Terminal do GNOME
+    com `Ctrl + Shift + V` (nos outros aplicativos da VM, `Ctrl + V`).
+  - Da VM para o Mac: copie no Terminal do GNOME com `Ctrl + Shift + C` (nos
+    outros aplicativos, `Ctrl + C`) e cole no macOS com `⌘ + V`.
 
 ![Ajuste de tela: janela pequena](imagens/vmware/37-ajuste-tela-pequena.png)
 
@@ -801,7 +803,7 @@ sudo reboot
 - [x] DNS do NAT do Fusion (`.2`) e `apt update` sem erros.
 - [x] Ajuste de tela ao redimensionar a janela do Fusion.
 - [x] Copiar e colar do Mac para a VM (`Ctrl + Shift + V` no Terminal).
-- [ ] Copiar e colar da VM para o Mac (não testado).
+- [x] Copiar e colar da VM para o Mac (`Ctrl + Shift + C` no Terminal).
 - [x] Acesso por SSH a partir do Mac.
 
 Para conferir tudo de uma vez, cole no Terminal da VM:

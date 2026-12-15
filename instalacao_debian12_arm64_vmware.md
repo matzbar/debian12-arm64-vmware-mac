@@ -7,7 +7,7 @@ Criar uma máquina virtual chamada **Cliente-interno-ARM64**, com Debian 12
 Air M4.
 
 Este roteiro é a versão para VMware do
-[roteiro do VirtualBox](instalacao_debian12_arm64_virtualbox.md). Ele foi
+[roteiro do VirtualBox](https://github.com/matzbar/debian12-arm64-virtualbox-mac/blob/main/instalacao_debian12_arm64_virtualbox.md). Ele foi
 escrito a partir de uma instalação real, passo a passo, e os prints mostram
 cada tela.
 
@@ -135,7 +135,7 @@ Em **Settings → Processors & Memory**:
 
 | Recurso    | Padrão do Fusion | Recomendado com GNOME |
 | ---------- | ---------------- | --------------------- |
-| Processors | 2 processor cores | 2 a 4 núcleos        |
+| Processors | 2 núcleos        | 2 a 4 núcleos         |
 | Memory     | 2048 MB          | **4096 MB**           |
 
 ![Processors & Memory](imagens/vmware/06-fusion-processadores-memoria.png)
@@ -370,8 +370,8 @@ barra às vezes parece parada em alguns pacotes, mas é normal.
 ### 5.11. Carregador de inicialização (EFI) ✅
 
 Na instalação real esta pergunta **não apareceu**: o instalador configurou o
-boot UEFI sozinho. Se aparecer **"Forçar instalação extra para o caminho removível EFI?"** →
-**Sim**.
+boot UEFI sozinho. Se ela aparecer (**"Forçar instalação extra para o
+caminho removível EFI?"**), responda **Sim**.
 
 > A cópia no caminho removível (`\EFI\BOOT\BOOTAA64.EFI`) garante o boot
 > mesmo que a entrada de boot não fique guardada na NVRAM da VM. No VirtualBox
@@ -412,7 +412,7 @@ mostra essas informações; veja o print da seção 7.7).
 
 ---
 
-## 7. Pós-instalação (em validação)
+## 7. Pós-instalação ✅
 
 ### 7.1. Conferir a rede, o DNS e os repositórios ✅
 
@@ -506,8 +506,8 @@ Na instalação real funcionaram ✅:
   do GNOME acompanha o novo tamanho, tanto numa janela pequena quanto numa
   grande.
 - **Copiar e colar do Mac para a VM:** copie no macOS com `⌘ + C` e cole no
-  Terminal do GNOME com `Ctrl + Shift + V` (no Terminal do GNOME, colar é
-  `Ctrl + Shift + V`; em outros aplicativos da VM, `Ctrl + V`).
+  Terminal do GNOME com `Ctrl + Shift + V` (nos outros aplicativos da VM,
+  `Ctrl + V`).
 
 ![Ajuste de tela: janela pequena](imagens/vmware/37-ajuste-tela-pequena.png)
 
@@ -521,6 +521,10 @@ Na instalação real funcionaram ✅:
 ```bash
 sudo apt update && sudo apt full-upgrade -y
 ```
+
+> Na instalação real não havia nada para atualizar: o `apt update` já
+> respondeu `All packages are up to date.`. Rode este comando de tempos em
+> tempos para receber as atualizações de segurança.
 
 ### 7.6. Acessar a VM por SSH a partir do Mac ✅
 
@@ -778,7 +782,8 @@ sudo reboot
 | Rede                    | NAT, IP 172.16.150.128, DNS 172.16.150.2 (sem ajuste) |
 | Espelho                 | `deb.debian.org`                                    |
 | Ambiente gráfico        | GNOME                                               |
-| Integração com o Fusion | `open-vm-tools` e `open-vm-tools-desktop`           |
+| Integração com o Fusion | `open-vm-tools` e `open-vm-tools-desktop` 12.2.0    |
+| Acesso remoto           | SSH a partir do Mac                                 |
 | Situação                | **Validado** (seção 11)                             |
 
 ---
@@ -834,3 +839,5 @@ Próximos passos opcionais:
       dentro da VM, montar com `vmhgfs-fuse`).
 - [ ] Criar um **snapshot** da VM neste estado limpo (**Virtual Machine →
       Snapshots → Take Snapshot**), para restaurar se algo der errado depois.
+- [ ] Aumentar a memória para 4096 MB (com a VM desligada, em
+      **Settings → Processors & Memory**).
